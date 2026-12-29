@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Windows.Forms;
 using System.Runtime.InteropServices;
 class Checks {
  static int count;
@@ -36,7 +38,27 @@ class Checks {
   Check(m.Length==2 && m[0].mouseFlags==2 && m[1].mouseFlags==4);
   Check(Marshal.SizeOf(typeof(Native.Input))==40);
   Check(new Mock().Describe("click").Contains("Mock"));
-  using(var window=new Beacon()){Check(window.TopMost && window.Controls.Count>=9);}
+  using(var window=new Beacon()){
+   Check(window.TopMost && window.Controls.Count>=9);
+   window.Show();
+   Application.DoEvents();
+   var controls=window.Controls.Cast<Control>().ToList();
+   var prompt=controls.OfType<TextBox>().Single();
+   var status=controls.Single(c=>c.AccessibleRole==AccessibleRole.StatusBar);
+   var buttons=controls.OfType<Button>();
+   var stop=buttons.Single(b=>b.Text.StartsWith("Stop"));
+   Check(stop.Visible && stop.Enabled && !prompt.ReadOnly);
+   prompt.Text="Synthetic test only";
+   buttons.Single(b=>b.Text=="Ask").PerformClick();
+   Check(status.Text.Contains("Mock"));
+   stop.PerformClick();
+   Check(status.Text=="Stopped" && prompt.Text=="Synthetic test only");
+   prompt.Text=new string('x',81);
+   buttons.Single(b=>b.Text=="Type text").PerformClick();
+   Check(status.Text.Contains("1-80") && !prompt.ReadOnly);
+   Check(!controls.OfType<CheckBox>().Single().Visible);
+   window.Close();
+  }
   Console.WriteLine(count+" checks passed");
  }
 }

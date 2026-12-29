@@ -1,0 +1,59 @@
+name: Publish tested Windows preview
+on:
+  push:
+    tags: ['v0.1.0-preview.1']
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'AndrewJord009/Beacon' && !github.event.repository.private
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Compile application and checks
+        shell: powershell
+        run: .\build.ps1 -IncludeChecks
+      - name: Inspect source and package inputs
+        shell: powershell
+        run: .\MSIX\Preflight.ps1
+      - name: Run offline checks on the hosted runner
+        shell: powershell
+        run: .\Checks.exe
+      - name: Verify the built app opens and closes
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = Get-Item .\Beacon.exe
+          if ($file.VersionInfo.FileVersion -ne '0.1.0.0') { throw 'Unexpected application version' }
+          $app = Start-Process -FilePath $file.FullName -PassThru
+          try {
+            if (!$app.WaitForInputIdle(15000)) { throw 'App did not initialize' }
+            for ($i=0; $i -lt 50; $i++) {
+              $app.Refresh()
+              if ($app.HasExited) { throw 'App exited during startup' }
+              if ($app.MainWindowTitle -eq 'Beacon') { break }
+              Start-Sleep -Milliseconds 200
+            }
+            if ($app.MainWindowTitle -ne 'Beacon' -or !$app.Responding) { throw 'Beacon window unavailable' }
+            if (!$app.CloseMainWindow() -or !$app.WaitForExit(10000)) { throw 'Window failed to close' }
+            if ($app.ExitCode -ne 0) { throw 'Abnormal shutdown' }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+            $app.Dispose()
+          }
+      - name: Publish the tested build and checksum
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Item Beacon.exe).VersionInfo.ProductVersion
+          if ("v$version" -cne $env:GITHUB_REF_NAME) { throw 'Unexpected tag' }
+          $hash = (Get-FileHash Beacon.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Beacon.exe" | Set-Content -Encoding ascii SHA256SUMS.txt
+          Add-Content -Path RELEASE.md -Value "`n[Windows test run]($env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID)"
+          gh release create $env:GITHUB_REF_NAME Beacon.exe SHA256SUMS.txt LICENSE --repo $env:GITHUB_REPOSITORY --verify-tag --prerelease --title "Beacon $version for Windows x64" --notes-file RELEASE.md
+          if ($LASTEXITCODE) { throw 'Release creation failed' }

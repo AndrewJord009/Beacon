@@ -33,3 +33,5 @@
 !/MSIX/Assets/Square150x150Logo.png
 !/MSIX/Assets/StoreLogo.png
 !/CHANGELOG.md
+!/.github/workflows/preview.yml
+!/RELEASE.md

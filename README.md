@@ -6,7 +6,7 @@ Standalone x64 Windows Forms desktop tool. Ask is a display-only mock. There is 
 
 Windows x64 with the .NET Framework 4.x compiler, Windows Forms and System.Speech is assumed. From PowerShell in this folder, `.\build.ps1` compiles Beacon.exe and `.\Inspect.ps1` checks source patterns and template XML. Neither launches Beacon or Checks. The build overwrites Beacon.exe. Use `.\build.ps1 -IncludeChecks` to also compile the limited test harness. Neither executable is included in the source distribution.
 
-A previous Beacon build opened normally after an earlier block. Checks.exe was blocked. Leave protections enabled. Windows blocked the earlier unsigned application on the development machine. The local preview has not been launched. Hosted checks for the initial revision do not verify interactive input, speech, packaging or Smart App Control acceptance. See [privacy notes](PRIVACY.md) and [MSIX template instructions](MSIX/README.md).
+A previous Beacon build opened normally after an earlier block. Checks.exe was blocked. Leave protections enabled. Windows blocked the earlier unsigned application on the development machine. The preview opened and closed on a hosted Windows runner. Hosted checks for the initial revision do not verify interactive input, speech, packaging or Smart App Control acceptance. See [privacy notes](PRIVACY.md) and [MSIX template instructions](MSIX/README.md).
 
 ## Intended behavior
 
@@ -30,6 +30,8 @@ Use synthetic data and a disposable standard Edit field. Verify unchecked approv
 
 ## Open source and build status
 
-Beacon is available under the [MIT license](LICENSE). See [contribution guidelines](CONTRIBUTING.md) and [security reporting](SECURITY.md). This is pre-release source. No public release or signing service is configured.
+Beacon is available under the [MIT license](LICENSE). See [contribution guidelines](CONTRIBUTING.md) and [security reporting](SECURITY.md). See [preview releases](https://github.com/AndrewJord009/Beacon/releases) and [known limitations](RELEASE.md). Builds are unsigned.
 
-Use this folder as the repository root. The Windows workflow is designed to compile the application and checks, inspect the local packaging inputs and run the offline harness on a hosted runner. It has read-only repository permissions and no release or signing step. The workflow needs a runner with the required Framework assemblies. The [initial hosted build](https://github.com/AndrewJord009/Beacon/actions/runs/52563473619) passed its offline checks. The new application startup and shutdown step has not run. See [change history](CHANGELOG.md) for the scope of these results.
+The read-only Windows workflow checks main, pull requests and the public repository on Tuesdays at 15:23 UTC. Review failures under [Actions](https://github.com/AndrewJord009/Beacon/actions) and report reproducible regressions using dummy data. New fixes should include a regression test and a [changelog entry](CHANGELOG.md). Scheduled checks do not imply a human review.
+
+The separate preview workflow is limited to the v0.1.0-preview.1 tag in the original public repository. It rebuilds and tests the app before publishing that same unsigned executable, its SHA-256 checksum and the MIT license. There is no signing service.

@@ -1,11 +1,13 @@
 # Beacon changes
 
-## 0.1.0-preview.1 (local candidate, unreleased)
+## 0.1.0-preview.1
 
 - Added executable version and product metadata so test reports can identify this preview.
 - Updated the startup hint to match the Voice button. A rejected voice command now describes prompt retention more accurately.
-- Added a Windows workflow step that checks the built executable version, starts the app, checks for a responsive Beacon window and requests a clean shutdown. This step is pending.
+- Added a Windows workflow step that checks the built executable version, starts the app, checks for a responsive Beacon window and requests a clean shutdown. The [candidate run](https://github.com/AndrewJord009/Beacon/actions/runs/52564543515) passed.
 - Compiled the candidate and test harness locally. Source checks and packaging input checks passed. Neither executable was run locally.
+
+- Added visible form checks for Ask, Stop and invalid input. Scheduled a weekly public Windows build and added a tag-specific tested preview workflow.
 
 ## Initial source revision
 

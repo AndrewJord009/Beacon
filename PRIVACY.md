@@ -1,6 +1,6 @@
 # Beacon privacy notes for review
 
-Scope: current local source only. This draft is not a published privacy policy. No runtime or external service behavior has been verified.
+Scope: current local source only. This draft is not a published privacy policy. Hosted startup tests do not verify microphone, screen capture or recipient app behavior.
 
 - Prompt text and transcripts are visible in the topmost window. Ask echoes text in the task label and passes it to a fixed mock. Stop resets that label but retains the prompt. Select and delete the text manually to clear the field. This does not guarantee secure memory erasure.
 - Voice requests default microphone input through System.Speech for one phrase. Beacon does not write an audio file. Installed recognizer and operating-system processing, permissions and retention have not been independently audited. Do not assume every recognizer is offline.
@@ -16,4 +16,3 @@ Before any distribution, verify actual packaged behavior, identify the responsib
 Beacon uses the above information to display requests, transcribe a phrase, let the user mark a preview, confirm the intended destination and apply a reviewed action. The reviewed code has no user account, advertising integration, analytics provider or backend deletion service. To dismiss visible data, stop pending activity, clear the prompt and close Beacon. Copies already entered into another application must be managed there. Screen content may include information about other people. Use only content you have permission to view and process.
 
 Publication fields still pending: verified publisher identity, privacy contact, effective date and accessible notice URL. Review operating-system and recognizer behavior, support practices and any distribution-platform processing before publishing. This document describes the local app only.
-

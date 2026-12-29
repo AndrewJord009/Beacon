@@ -1,0 +1,35 @@
+# Beacon
+
+Standalone x64 Windows Forms desktop tool. Ask is a display-only mock. There is no model, agent, remote service or automatic interpretation of screen content. The IPlanner.Describe interface currently returns a fixed message. Adding a real provider would require new consent and privacy review.
+
+## Local verification
+
+Windows x64 with the .NET Framework 4.x compiler, Windows Forms and System.Speech is assumed. From PowerShell in this folder, `.\build.ps1` compiles Beacon.exe and `.\Inspect.ps1` checks source patterns and template XML. Neither launches Beacon or Checks. The build overwrites Beacon.exe. Use `.\build.ps1 -IncludeChecks` to also compile the limited test harness. Neither executable is included in the source distribution.
+
+A previous Beacon build opened normally after an earlier block. Checks.exe was blocked. Leave protections enabled. The updated app compiled and passed static checks, but Windows blocked its launch on the development machine. No runtime, packaged behavior, certification or Smart App Control outcome is verified. See [privacy notes](PRIVACY.md) and [MSIX template instructions](MSIX/README.md).
+
+## Intended behavior
+
+- Drag the topmost prompt by its title bar. Ask displays a mock response. Voice accepts one phrase with an installed Windows recognizer. Ordinary dictation replaces the prompt. [Voice commands](VOICE.md) can take a snapshot, clear the prompt, ask the mock or cancel listening. No voice approval is available. A UI timer requests cancellation after about 15 seconds.
+- View screen takes one primary-screen snapshot. Drag on the preview to annotate it. Refresh or Stop discards the image and marks. Pick click takes a snapshot if needed. Select one point away from the edges. Keep Beacon clear of the destination, including when the review panel expands.
+- Click review compares a 49 by 49 pixel area around the point with the unmarked image. Beacon compares it again before moving the pointer and before clicking. A mismatch cancels. Hover effects or animation may cause cancellation. The pointer can move even if a click is cancelled.
+- Type text accepts 1-80 printable ASCII characters with some non-space content. Hover over a standard native Edit field within four seconds. Beacon rejects unsupported classes and fields marked password, disabled or read-only. Browser fields, rich editors and many modern controls will be unavailable. The selected field must have keyboard focus at dispatch.
+- Review the action, title prefix and process ID. Only proceed for harmless operations. Check the confirmation box and choose Approve. Within five seconds Alt+Tab to the target and hover over it without holding modifiers or mouse buttons. Beacon checks the window, original target and foreground before sending one batch. If anything looks wrong, stop and start over.
+- STOP cancels pending work. Global Escape is requested for dictation, timed field selection, review and countdown. If registration fails those operations cancel. Snapshot point selection uses local Escape while Beacon has focus. Stop keeps the prompt text.
+
+## Limits
+
+Approval relies on human judgment. Beacon cannot identify a purchase, submission, deletion or other consequence. Identical pixels can represent changed actions. A field can change meaning, selection or caret position. Some controls hide sensitive content without standard password styles. Ordinary letters can trigger commands. Titles and long text may be clipped. Cancel if you cannot verify the full action. Never use with secrets, consequential actions or sensitive workflows.
+
+The UI timer, stop button and hotkey depend on message processing. Beacon checks queued hotkeys and mouse presses, current modifiers and a late-dispatch cutoff. Input and desktop state can still change between checks and dispatch. Stop cannot recall a sent batch or undo changes. Input may be blocked or partial. No guarantee of immediate interruption, accurate DPI mapping or correct delivery.
+
+## Future manual checks only where execution is permitted
+
+Use synthetic data and a disposable standard Edit field. Verify unchecked approval is disabled. Cancel by button and Escape during selection, review and countdown. Change focus between fields in the same window, switch windows, and try a password-style test field with dummy text. Expect no typing. Verify one harmless insertion with the intended field focused. Change pixels at a proposed click point and expect cancellation. Check a stable blank target, display scaling, pointer movement, preview disposal, unavailable microphone, speech cancellation and busy Escape registration. Repeat on a validated packaged build before considering distribution.
+
+
+## Open source and build status
+
+Beacon is available under the [MIT license](LICENSE). See [contribution guidelines](CONTRIBUTING.md) and [security reporting](SECURITY.md). This is pre-release source. No public release or signing service is configured.
+
+Use this folder as the repository root. The Windows workflow is designed to compile the application and checks, inspect the local packaging inputs and run the offline harness on a hosted runner. It has read-only repository permissions and no release or signing step. The workflow needs a runner with the required Framework assemblies. Hosted execution has not been verified.

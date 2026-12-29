@@ -1,0 +1,43 @@
+using System;
+using System.Runtime.InteropServices;
+class Checks {
+ static int count;
+ static void Check(bool ok){if(!ok)throw new Exception("Failed test "+(count+1));count++;}
+ [STAThread] static void Main(){
+  foreach(string s in Voice.Phrases())Check(Voice.Command(s)!=null);
+  Check(Voice.Command("BEACON, take a screenshot!")=="snapshot");
+  Check(Voice.Command("Beacon, clear the prompt")=="clear");
+  Check(Voice.Command("Beacon, ask")=="ask");
+  Check(Voice.Command("Beacon, cancel")=="stop");
+  foreach(string s in new[]{"stop","Beacon approve","Beacon, click","Beacon stop and type","Beacon dictate Beacon stop"})
+   Check(Voice.Command(s)==null);
+  Check(Voice.Transcript("Beacon, dictate Beacon, stop")=="Beacon, stop");
+  Check(Beacon.SameRgb(new[]{0x112233},new[]{unchecked((int)0xff112233)}));
+  Check(!Beacon.SameRgb(new[]{1},new[]{1,2}));
+  using(var bitmap=new System.Drawing.Bitmap(63,55,System.Drawing.Imaging.PixelFormat.Format32bppRgb)){
+   var region=new System.Drawing.Rectangle(5,3,49,49);
+   var before=Beacon.ReadPixels(bitmap,region);
+   bitmap.SetPixel(53,51,System.Drawing.Color.Red);
+   var after=Beacon.ReadPixels(bitmap,region);
+   Check(after.Length==2401 && (after[2400]&0xffffff)==0xff0000);
+   Check(!Beacon.SameRgb(before,after));
+  }
+  Gate g=new Gate();
+  Check(!g.Consume(true,true,true));
+  g.Approve();g.Stop();Check(!g.Consume(true,true,true));
+  for(int i=0;i<8;i++){
+   g.Approve();Check(g.Consume((i&1)!=0,(i&2)!=0,(i&4)!=0)==(i==7));Check(!g.Armed);
+  }
+  foreach(string s in new[]{""," ","a\rb","a\nb","\t","\u007f",new string('a',81)})Check(!Gate.Literal(s));
+  Check(Gate.Literal(new string('a',80)));
+  var k=Native.Events("^%{A}");
+  Check(k.Length==10 && k[0].scan=='^' && k[1].keyFlags==6);
+  var m=Native.Events(null);
+  Check(m.Length==2 && m[0].mouseFlags==2 && m[1].mouseFlags==4);
+  Check(Marshal.SizeOf(typeof(Native.Input))==40);
+  Check(new Mock().Describe("click").Contains("Mock"));
+  using(var window=new Beacon()){Check(window.TopMost && window.Controls.Count>=9);}
+  Console.WriteLine(count+" checks passed");
+ }
+}
+

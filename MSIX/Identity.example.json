@@ -1,0 +1,8 @@
+{
+  "Name": "__STORE_IDENTITY_NAME__",
+  "Publisher": "__STORE_PUBLISHER__",
+  "PublisherDisplayName": "__STORE_PUBLISHER_DISPLAY_NAME__",
+  "DisplayName": "__STORE_DISPLAY_NAME__",
+  "Version": "__PACKAGE_VERSION__",
+  "MaxVersionTested": "__TESTED_OS_VERSION__"
+}

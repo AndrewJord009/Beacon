@@ -22,3 +22,25 @@ jobs:
       - name: Run offline checks on the hosted runner
         shell: powershell
         run: .\Checks.exe
+      - name: Verify the built app opens and closes
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = Get-Item .\Beacon.exe
+          if ($file.VersionInfo.FileVersion -ne '0.1.0.0') { throw 'Unexpected application version' }
+          $app = Start-Process -FilePath $file.FullName -PassThru
+          try {
+            if (!$app.WaitForInputIdle(15000)) { throw 'App did not initialize' }
+            for ($i=0; $i -lt 50; $i++) {
+              $app.Refresh()
+              if ($app.HasExited) { throw 'App exited during startup' }
+              if ($app.MainWindowTitle -eq 'Beacon') { break }
+              Start-Sleep -Milliseconds 200
+            }
+            if ($app.MainWindowTitle -ne 'Beacon' -or !$app.Responding) { throw 'Beacon window unavailable' }
+            if (!$app.CloseMainWindow() -or !$app.WaitForExit(10000)) { throw 'Window failed to close' }
+            if ($app.ExitCode -ne 0) { throw 'Abnormal shutdown' }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+            $app.Dispose()
+          }

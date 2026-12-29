@@ -6,6 +6,13 @@ using System.Speech.Recognition;
 using System.Diagnostics;
 using System.Text;
 
+[assembly: System.Reflection.AssemblyTitle("Beacon")]
+[assembly: System.Reflection.AssemblyProduct("Beacon")]
+[assembly: System.Reflection.AssemblyDescription("Desktop prompt with local dictation, annotation and reviewed input")]
+[assembly: System.Reflection.AssemblyVersion("0.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.1.0-preview.1")]
+
 interface IPlanner { string Describe(string request); }
 class Mock : IPlanner {
  public string Describe(string request) { return "Mock planner  /  No model connected. Choose a tool below."; }
@@ -207,7 +214,7 @@ class Beacon : Form {
   KeyPreview=true;KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)Stop("Stopped");};
   FormClosing+=(s,e)=>Stop("Closed");
   ActiveControl=prompt;ResumeLayout(true);
-  Stop("Enter a request, dictate, or view the primary screen.\nStop clears the preview and cancels pending actions.");
+  Stop("Enter a request, choose Voice, or view the primary screen.\nStop clears the preview and cancels pending actions.");
  }
  Point Map(Point p){return new Point(p.X*original.Width/view.ClientSize.Width,p.Y*original.Height/view.ClientSize.Height);}
  void Ask(){
@@ -274,7 +281,7 @@ class Beacon : Form {
   string command=Voice.Command(phrase);
   if(command=="stop"){Stop("Voice cancelled.");return;}
   if(command!=null && !(confidence>=0.80f)){
-   Stop("Uncertain command. Nothing changed. Try again.");return;
+   Stop("Uncertain command. Prompt kept. Try again.");return;
   }
   Stop("Transcript ready. Review before use.");
   switch(command){

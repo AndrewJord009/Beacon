@@ -6,7 +6,7 @@ Standalone x64 Windows Forms desktop tool. Ask is a display-only mock. There is 
 
 Windows x64 with the .NET Framework 4.x compiler, Windows Forms and System.Speech is assumed. From PowerShell in this folder, `.\build.ps1` compiles Beacon.exe and `.\Inspect.ps1` checks source patterns and template XML. Neither launches Beacon or Checks. The build overwrites Beacon.exe. Use `.\build.ps1 -IncludeChecks` to also compile the limited test harness. Neither executable is included in the source distribution.
 
-A previous Beacon build opened normally after an earlier block. Checks.exe was blocked. Leave protections enabled. The updated app compiled and passed static checks, but Windows blocked its launch on the development machine. No runtime, packaged behavior, certification or Smart App Control outcome is verified. See [privacy notes](PRIVACY.md) and [MSIX template instructions](MSIX/README.md).
+A previous Beacon build opened normally after an earlier block. Checks.exe was blocked. Leave protections enabled. Windows blocked the earlier unsigned application on the development machine. The local preview has not been launched. Hosted checks for the initial revision do not verify interactive input, speech, packaging or Smart App Control acceptance. See [privacy notes](PRIVACY.md) and [MSIX template instructions](MSIX/README.md).
 
 ## Intended behavior
 
@@ -32,4 +32,4 @@ Use synthetic data and a disposable standard Edit field. Verify unchecked approv
 
 Beacon is available under the [MIT license](LICENSE). See [contribution guidelines](CONTRIBUTING.md) and [security reporting](SECURITY.md). This is pre-release source. No public release or signing service is configured.
 
-Use this folder as the repository root. The Windows workflow is designed to compile the application and checks, inspect the local packaging inputs and run the offline harness on a hosted runner. It has read-only repository permissions and no release or signing step. The workflow needs a runner with the required Framework assemblies. Hosted execution has not been verified.
+Use this folder as the repository root. The Windows workflow is designed to compile the application and checks, inspect the local packaging inputs and run the offline harness on a hosted runner. It has read-only repository permissions and no release or signing step. The workflow needs a runner with the required Framework assemblies. The [initial hosted build](https://github.com/AndrewJord009/Beacon/actions/runs/52563473619) passed its offline checks. The new application startup and shutdown step has not run. See [change history](CHANGELOG.md) for the scope of these results.

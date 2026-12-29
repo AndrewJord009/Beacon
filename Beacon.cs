@@ -9,9 +9,9 @@ using System.Text;
 [assembly: System.Reflection.AssemblyTitle("Beacon")]
 [assembly: System.Reflection.AssemblyProduct("Beacon")]
 [assembly: System.Reflection.AssemblyDescription("Desktop prompt with local dictation, annotation and reviewed input")]
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.2.0-dev")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.3.0-dev")]
 
 interface IPlanner { string Describe(string request); }
 class Mock : IPlanner {
@@ -101,7 +101,7 @@ static class Native {
   return true;
  }
 }
-class Beacon : Form {
+partial class Beacon : Form {
  readonly TextBox prompt=new TextBox();
  readonly Label status=new Label(), task=new Label();
  readonly Button[] tools=new Button[5];
@@ -133,16 +133,6 @@ class Beacon : Form {
  static readonly Color soft=contrast?SystemColors.Window:Color.FromArgb(43,45,46);
  static readonly Color muted=contrast?ink:Color.FromArgb(195,198,196);
  static readonly Color coral=Color.FromArgb(255,151,153);
- [DllImport("dwmapi.dll")]
- static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int length);
- protected override void OnHandleCreated(EventArgs e){
-  base.OnHandleCreated(e);
-  if(!contrast){
-   // Dark system caption when supported. Keep the native drag and close controls.
-   int dark=1;
-   DwmSetWindowAttribute(Handle,20,ref dark,sizeof(int));
-  }
- }
  static System.Drawing.Drawing2D.GraphicsPath Capsule(Rectangle rect){
   var path=new System.Drawing.Drawing2D.GraphicsPath();
   int diameter=rect.Height;
@@ -210,22 +200,6 @@ class Beacon : Form {
   button.Invalidate();
  }
  int Px(int value){return (int)Math.Round(value*scale);}
- void SizePanel(int height){
-  ClientSize=new Size(Px(PanelWidth),height);
-  if(!Visible)return;
-  Rectangle area=Screen.FromControl(this).WorkingArea;
-  Location=new Point(Math.Max(area.Left,Math.Min(Left,area.Right-Width)),
-                     Math.Max(area.Top,Math.Min(Top,area.Bottom-Height)));
- }
- void LayoutSnapshot(Rectangle screen){
-  int width=Px(PanelWidth-2*MarginX);
-  int available=Screen.FromControl(this).WorkingArea.Height-(Height-ClientSize.Height)-Px(PanelHeight+MarginX);
-  int height=Math.Min(Px(400),Math.Min(available,width*screen.Height/screen.Width));
-  if(height<1)throw new InvalidOperationException();
-  width=height*screen.Width/screen.Height;
-  view.SetBounds((Px(PanelWidth)-width)/2,Px(PanelHeight),width,height);
-  SizePanel(view.Bottom+Px(MarginX));
- }
  Button ButtonAt(string name,int x,int y,int w,Color color,Action action,int height=32){
   Button b=new PlayerButton{Text=name,Bounds=new Rectangle(Px(x),Px(y),Px(w),Px(height)),
    VoiceKey=name=="Voice",Font=new Font("Segoe UI",name=="Voice"?8.5f:9f,FontStyle.Bold),
@@ -239,10 +213,10 @@ class Beacon : Form {
  public Beacon(){
   SuspendLayout();
   Text="Beacon";TopMost=true;MaximizeBox=false;MinimizeBox=false;
-  FormBorderStyle=FormBorderStyle.FixedSingle;AutoScaleMode=AutoScaleMode.None;
+  FormBorderStyle=FormBorderStyle.None;AutoScaleMode=AutoScaleMode.None;
   Font=new Font("Segoe UI",9.5f);BackColor=paper;ForeColor=ink;DoubleBuffered=true;
   using(Graphics g=CreateGraphics())scale=g.DpiX/96f;
-  SizePanel(Px(PanelHeight));
+  ClientSize=new Size(Px(PanelWidth),Px(PanelHeight));
   task.SetBounds(Px(90),Px(6),Px(258),Px(32));task.Font=new Font("Segoe UI",11,FontStyle.Bold);
   task.AutoEllipsis=true;task.UseMnemonic=false;task.TextAlign=ContentAlignment.MiddleLeft;
   Controls.Add(task);
@@ -252,8 +226,9 @@ class Beacon : Form {
   prompt.ForeColor=ink;prompt.BackColor=soft;
   prompt.SetBounds(Px(30),Px(113)-prompt.PreferredHeight/2,Px(303),prompt.PreferredHeight);
   Paint+=(s,e)=>{
+   if(settingsOpen)return;
    e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   using(var path=Capsule(new Rectangle(Px(14),Px(94),Px(334),Px(38))))
+   using(var path=Capsule(new Rectangle(Px(14),tools[0].Top,tools[0].Left-Px(22),Px(38))))
    using(var brush=new SolidBrush(soft))
    using(var pen=new Pen(prompt.Focused?accent:muted,Math.Max(1,Px(1)))){
     e.Graphics.FillPath(brush,path);
@@ -309,9 +284,10 @@ class Beacon : Form {
                                      Math.Max(last.X,next.X)+4,Math.Max(last.Y,next.Y)+4));
    last=next;
   };
+  SetupShell(stop);
   timer.Tick+=(s,e)=>Tick();
-  KeyPreview=true;KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)Stop("Stopped");};
-  FormClosing+=(s,e)=>Stop("Closed");
+  KeyPreview=true;KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape){if(settingsOpen)SelectTab(false);else Stop("Stopped");e.SuppressKeyPress=true;}};
+  FormClosing+=(s,e)=>{if(orb!=null)orb.Dispose();Stop("Closed");};
   ActiveControl=prompt;ResumeLayout(true);
   Stop("Choose Voice to dictate or type a request.\nAsk uses a mock. Esc stops pending actions.");
  }

@@ -1,5 +1,11 @@
 # Beacon changes
 
+## 0.3.0 development build
+
+- Borderless, resizable dark player with a draggable orb and local color settings.
+- Inline spoken punctuation, sentence capitalization and more natural command wording.
+- Settings and orb mode stop listening and pending input before hiding the controls.
+
 ## 0.2.0 development build
 
 - Compact dark controls with a visible Voice/Done button and persistent Stop.

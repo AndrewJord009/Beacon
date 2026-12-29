@@ -36,3 +36,6 @@
 !/.github/workflows/preview.yml
 !/RELEASE.md
 !/Listening.cs
+!/Shell.cs
+!/Orb.cs
+!/Preferences.cs

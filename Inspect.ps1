@@ -2,7 +2,13 @@ $ErrorActionPreference = 'Stop'
 $source = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot Beacon.cs)
 $source += Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot Listening.cs)
 $source += Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot Voice.cs)
+$shell = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot Shell.cs)
+$orb = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot Orb.cs)
+if($orb -match 'SpeechRecognitionEngine|CopyFromScreen|SendInput|new Timer'){throw 'Review orb access'}
+if($shell -notmatch '(?s)void MinimizeToOrb\(\).*?Stop\("Ready. Microphone off."\);\s*SelectTab\(false\);\s*orb=new BeaconOrb'){throw 'Review orb cancellation'}
+if($shell -match 'System\.Net|Process\.Start|Clipboard\.|GetEnvironmentVariable'){throw 'Review shell API'}
 $checks = @(
+ 'FormBorderStyle=FormBorderStyle.None;',
  'if (command != null && !(confidence >= 0.80f && confidence <= 1f))',
  'timer.Stop();gate.Stop();approved=null;literal=null;',
  'if(!gate.Consume(same && consent.Checked,Native.GetForegroundWindow()==root,Native.Clear()&&elapsed<5500))',
@@ -33,7 +39,7 @@ foreach($fragment in $checks){
 }
 if(([regex]::Matches($source,'Native\.SendInput\(')).Count -ne 1){ throw 'Unexpected input dispatch count' }
 if($source -match 'System\.Net|System\.IO|Process\.Start|Clipboard\.|GetEnvironmentVariable'){throw 'Review unexpected API'}
-Write-Output "$($checks.Count + 2) static source checks passed"
+Write-Output "$($checks.Count + 5) static source checks passed"
 [xml]$template = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'MSIX\AppxManifest.template.xml')
 $p = $template.Package
 $a = $p.Applications.Application

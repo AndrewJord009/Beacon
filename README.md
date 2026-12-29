@@ -10,7 +10,10 @@ A previous Beacon build opened normally after an earlier block. Checks.exe was b
 
 ## Intended behavior
 
-- Drag the topmost prompt by its title bar. Ask displays a mock response. Press the round Voice button to append multiple phrases. The button turns pink and changes to Done while the microphone is active. Pause briefly between phrases. Finish with Done, Escape or "Beacon, done". Listening ends after 30 seconds without accepted input or two minutes total. See [Voice commands](VOICE.md).
+- Drag the dots at the top to move the borderless player. Drag the lower-right grip to resize. Double-click the grip to reset. Close any snapshot or review with Stop before resizing.
+- Choose Orb to end listening, cancel pending actions, discard the preview and shrink Beacon to a floating waveform. Drag it to move, click it to return. With the orb focused, Enter, Space or Esc restores the player.
+- Settings previews seven orb colors and a custom picker. The selection is saved locally. Settings also stops any live session. Return with Player or Esc. High contrast mode uses system colors.
+- Ask displays a mock response. Press the round Voice button to append multiple phrases. The button turns pink and changes to Done while the microphone is active. Pause briefly between phrases. Finish with Done, Escape or "Beacon, done". Listening ends after 30 seconds without accepted input or two minutes total. See [Voice commands](VOICE.md).
 - View screen takes one primary-screen snapshot. Drag on the preview to annotate it. Refresh or Stop discards the image and marks. Pick click takes a snapshot if needed. Select one point away from the edges. Keep Beacon clear of the destination, including when the review panel expands.
 - Click review compares a 49 by 49 pixel area around the point with the unmarked image. Beacon compares it again before moving the pointer and before clicking. A mismatch cancels. Hover effects or animation may cause cancellation. The pointer can move even if a click is cancelled.
 - Type text accepts 1-80 printable ASCII characters with some non-space content. Hover over a standard native Edit field within four seconds. Beacon rejects unsupported classes and fields marked password, disabled or read-only. Browser fields, rich editors and many modern controls will be unavailable. The selected field must have keyboard focus at dispatch.

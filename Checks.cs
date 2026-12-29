@@ -24,6 +24,13 @@ class Checks {
    Check(after.Length==2401 && (after[2400]&0xffffff)==0xff0000);
    Check(!Beacon.SameRgb(before,after));
   }
+  Check(Voice.Append("", "Hello comma world period how are you question mark")=="Hello, world. How are you?");
+  Check(Voice.Append("Done.", "next item")=="Done. Next item");
+  Check(Voice.Append("Done.", "Beacon, dictate comma period")=="Done. comma period");
+  Check(Voice.Append("", "the period of the wave")=="the period of the wave");
+  Check(Voice.Append("", "an Oxford comma")=="an Oxford comma");
+  Check(Voice.Command("Beacon, would you please undo that?")=="undo");
+  Check(Voice.Command("Beacon, insert an exclamation point")=="!");
   var session=new Listening("First");
   Check(session.Accept("second phrase",1)=="dictated");
   Check(session.Accept("comma",1)=="dictated");
@@ -81,6 +88,18 @@ class Checks {
    buttons.Single(b=>b.Text=="Type text").PerformClick();
    Check(status.Text.Contains("1-80") && !prompt.ReadOnly);
    Check(!controls.OfType<CheckBox>().Single().Visible);
+   Check(window.FormBorderStyle==FormBorderStyle.None);
+   buttons.Single(b=>b.Text=="Settings").PerformClick();
+   Check(controls.OfType<OrbSettings>().Single().Visible && !prompt.Visible);
+   buttons.Single(b=>b.Text=="Player").PerformClick();
+   Check(prompt.Visible && prompt.Text.Length==81);
+   buttons.Single(b=>b.Text=="Orb").PerformClick();
+   Application.DoEvents();
+   var orb=Application.OpenForms.OfType<BeaconOrb>().Single();
+   Check(!window.Visible && orb.Visible && orb.TopMost && orb.Region!=null);
+   orb.Close();
+   Application.DoEvents();
+   Check(window.Visible && orb.IsDisposed && prompt.Text.Length==81 && stop.Visible);
    window.Close();
   }
   Console.WriteLine(count+" checks passed");

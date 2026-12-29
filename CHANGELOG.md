@@ -1,5 +1,11 @@
 # Beacon changes
 
+## 0.2.0 development build
+
+- Compact dark controls with a visible Voice/Done button and persistent Stop.
+- Multi-phrase transcription, session undo, spoken punctuation and polite command variants.
+- Automatic listening limits of 30 seconds idle and two minutes total. No voice approval of external actions.
+
 ## 0.1.0-preview.1
 
 - Added executable version and product metadata so test reports can identify this preview.

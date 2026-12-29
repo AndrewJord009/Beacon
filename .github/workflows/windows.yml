@@ -31,7 +31,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $file = Get-Item .\Beacon.exe
-          if ($file.VersionInfo.FileVersion -ne '0.1.0.0') { throw 'Unexpected application version' }
+          if ($file.VersionInfo.FileVersion -ne '0.2.0.0') { throw 'Unexpected application version' }
           $app = Start-Process -FilePath $file.FullName -PassThru
           try {
             if (!$app.WaitForInputIdle(15000)) { throw 'App did not initialize' }

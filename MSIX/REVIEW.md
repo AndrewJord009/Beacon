@@ -8,7 +8,7 @@ The user selects every operation. Input requires an explicit low-risk confirmati
 
 ## Microphone and screen disclosure
 
-Voice requests the default microphone for one phrase via the installed System.Speech recognizer. Ordinary dictation goes to an editable prompt and is never automatically sent as input. The app does not save audio. Recognizer behavior is separately dependent on the installed system. Voice commands can also trigger a screen preview, clear the prompt, invoke the mock or cancel listening. Misrecognition may expose the screen or discard prompt text. View screen and Pick click can capture visible personal information. Screen images and comparison patches are kept in memory. See the privacy draft for retention and recipient risks.
+Voice requests the default microphone for a multi-phrase session (30 seconds idle, 120 seconds maximum) via the installed System.Speech recognizer. Ordinary dictation goes to an editable prompt and is never automatically sent as input. The app does not save audio. Recognizer behavior is separately dependent on the installed system. Voice commands can also trigger a screen preview, clear the prompt, invoke the mock or cancel listening. Misrecognition may expose the screen or discard prompt text. View screen and Pick click can capture visible personal information. Screen images and comparison patches are kept in memory. See the privacy draft for retention and recipient risks.
 
 ## Evidence matrix
 
@@ -17,7 +17,7 @@ All rows are pending. Use synthetic content only, with existing policy intact. R
 | Check | Expected outcome |
 | --- | --- |
 | Launch and Ask | Visible panel and mock response. No input sent. |
-| Voice, cancel, timeout, missing recognizer | Confirm one phrase at a time and no voice approval. |
+| Voice, cancel, timeout, missing recognizer | Confirm multiple phrases append, undo works, Done closes the microphone and voice cannot approve. |
 | Snapshot and annotate | Marks appear on preview only. Stop discards image. |
 | Unchecked review | Approval unavailable. |
 | Stop and Escape during countdown | Pending input cancelled. Test early and near dispatch. |

@@ -9,9 +9,9 @@ using System.Text;
 [assembly: System.Reflection.AssemblyTitle("Beacon")]
 [assembly: System.Reflection.AssemblyProduct("Beacon")]
 [assembly: System.Reflection.AssemblyDescription("Desktop prompt with local dictation, annotation and reviewed input")]
-[assembly: System.Reflection.AssemblyVersion("0.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.1.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.1.0-preview.1")]
+[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.2.0-dev")]
 
 interface IPlanner { string Describe(string request); }
 class Mock : IPlanner {
@@ -109,6 +109,9 @@ class Beacon : Form {
  readonly Gate gate=new Gate();
  readonly IPlanner planner=new Mock();
  SpeechRecognitionEngine speech;
+ Listening session;
+ long lastPhrase;
+ int shownSeconds=-1;
  Bitmap frame,original;
  int[] patch;
  readonly CheckBox consent=new CheckBox();
@@ -121,13 +124,91 @@ class Beacon : Form {
  string literal,title;
  Action approved;
  Stopwatch clock=new Stopwatch();
- const int PanelWidth=464, PanelHeight=188, MarginX=12;
+ const int PanelWidth=464, PanelHeight=188, MarginX=14;
  readonly float scale;
  static readonly bool contrast=SystemInformation.HighContrast;
- static readonly Color navy=contrast?SystemColors.WindowText:Color.FromArgb(23,35,55);
- static readonly Color teal=contrast?SystemColors.Highlight:Color.FromArgb(0,105,96);
- static readonly Color paper=contrast?SystemColors.Window:Color.White;
- static readonly Color soft=contrast?SystemColors.Control:Color.FromArgb(235,241,244);
+ static readonly Color ink=contrast?SystemColors.WindowText:Color.FromArgb(246,247,246);
+ static readonly Color accent=contrast?SystemColors.Highlight:Color.FromArgb(72,225,132);
+ static readonly Color paper=contrast?SystemColors.Window:Color.FromArgb(20,21,22);
+ static readonly Color soft=contrast?SystemColors.Window:Color.FromArgb(43,45,46);
+ static readonly Color muted=contrast?ink:Color.FromArgb(195,198,196);
+ static readonly Color coral=Color.FromArgb(255,151,153);
+ [DllImport("dwmapi.dll")]
+ static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int length);
+ protected override void OnHandleCreated(EventArgs e){
+  base.OnHandleCreated(e);
+  if(!contrast){
+   // Dark system caption when supported. Keep the native drag and close controls.
+   int dark=1;
+   DwmSetWindowAttribute(Handle,20,ref dark,sizeof(int));
+  }
+ }
+ static System.Drawing.Drawing2D.GraphicsPath Capsule(Rectangle rect){
+  var path=new System.Drawing.Drawing2D.GraphicsPath();
+  int diameter=rect.Height;
+  if(rect.Width==diameter)path.AddEllipse(rect);
+  else{
+   path.AddArc(rect.Left,rect.Top,diameter,diameter,90,180);
+   path.AddArc(rect.Right-diameter,rect.Top,diameter,diameter,270,180);
+  }
+  path.CloseFigure();
+  return path;
+ }
+ // Keep native keyboard, focus, click and accessibility behavior on every button.
+ sealed class PlayerButton : Button {
+  public bool VoiceKey;
+  public bool Recording;
+  bool hover;
+  public PlayerButton(){DoubleBuffered=true;}
+  protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);hover=true;Invalidate();}
+  protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hover=false;Invalidate();}
+  protected override void OnPaint(PaintEventArgs e){
+   if(contrast){base.OnPaint(e);return;}
+   Graphics g=e.Graphics;
+   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   g.Clear(paper);
+   Color fill=!Enabled?Color.FromArgb(35,36,37):Recording?coral:BackColor;
+   if(Enabled && hover)fill=ControlPaint.Light(fill,.15f);
+   Color text=Enabled?ForeColor:Color.FromArgb(153,155,156);
+   using(var shape=Capsule(new Rectangle(1,1,Width-2,Height-2)))
+   using(var brush=new SolidBrush(fill)){
+    g.FillPath(brush,shape);
+    if(Focused && ShowFocusCues)g.DrawPath(Pens.White,shape);
+   }
+   Rectangle label=ClientRectangle;
+   if(VoiceKey){
+    float s=Width/64f;
+    var previous=g.Save();
+    g.ScaleTransform(s,s);
+    using(var pen=new Pen(text,2.25f))
+    using(var brush=new SolidBrush(text)){
+     pen.StartCap=pen.EndCap=System.Drawing.Drawing2D.LineCap.Round;
+     if(Recording){
+      // A stop square with signal bars on either side marks a live microphone.
+      g.FillRectangle(brush,26,15,12,12);
+      g.DrawLine(pen,21,16,21,26);g.DrawLine(pen,43,16,43,26);
+      g.DrawLine(pen,16,19,16,23);g.DrawLine(pen,48,19,48,23);
+     }else{
+      g.FillEllipse(brush,28,10,8,8);g.FillRectangle(brush,28,14,8,7);g.FillEllipse(brush,28,17,8,8);
+      g.DrawArc(pen,24,13,16,16,0,180);g.DrawLine(pen,32,29,32,32);
+      g.DrawLine(pen,28,32,36,32);
+     }
+    }
+    g.Restore(previous);
+    label=new Rectangle(0,(int)(33*s),Width,(int)(20*s));
+   }
+   TextRenderer.DrawText(g,Text,Font,label,text,TextFormatFlags.HorizontalCenter |
+    TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+  }
+ }
+ void SetVoiceActive(bool active){
+  var button=(PlayerButton)tools[1];
+  button.Recording=active;
+  button.Enabled=true;
+  button.Text=active?"Done":"Voice";
+  button.AccessibleName=active?"Finish listening":"Start voice input";
+  button.Invalidate();
+ }
  int Px(int value){return (int)Math.Round(value*scale);}
  void SizePanel(int height){
   ClientSize=new Size(Px(PanelWidth),height);
@@ -145,12 +226,13 @@ class Beacon : Form {
   view.SetBounds((Px(PanelWidth)-width)/2,Px(PanelHeight),width,height);
   SizePanel(view.Bottom+Px(MarginX));
  }
- Button ButtonAt(string name,int x,int y,int w,Color color,Action action){
-  Button b=new Button{Text=name,Bounds=new Rectangle(Px(x),Px(y),Px(w),Px(32)),
+ Button ButtonAt(string name,int x,int y,int w,Color color,Action action,int height=32){
+  Button b=new PlayerButton{Text=name,Bounds=new Rectangle(Px(x),Px(y),Px(w),Px(height)),
+   VoiceKey=name=="Voice",Font=new Font("Segoe UI",name=="Voice"?8.5f:9f,FontStyle.Bold),
    FlatStyle=contrast?FlatStyle.System:FlatStyle.Flat,BackColor=color,
-   ForeColor=color==soft?navy:Color.White,Cursor=Cursors.Hand};
+   ForeColor=contrast?SystemColors.ControlText:color==accent?paper:name.StartsWith("Stop")?coral:ink,
+   Cursor=Cursors.Hand};
   b.FlatAppearance.BorderSize=0;
-  if(color==soft)b.FlatAppearance.MouseOverBackColor=Color.FromArgb(217,231,234);
   b.Click+=(s,e)=>action();
   Controls.Add(b);return b;
  }
@@ -158,26 +240,43 @@ class Beacon : Form {
   SuspendLayout();
   Text="Beacon";TopMost=true;MaximizeBox=false;MinimizeBox=false;
   FormBorderStyle=FormBorderStyle.FixedSingle;AutoScaleMode=AutoScaleMode.None;
-  Font=new Font("Segoe UI",9.5f);BackColor=paper;ForeColor=navy;
+  Font=new Font("Segoe UI",9.5f);BackColor=paper;ForeColor=ink;DoubleBuffered=true;
   using(Graphics g=CreateGraphics())scale=g.DpiX/96f;
   SizePanel(Px(PanelHeight));
-  task.SetBounds(Px(12),Px(8),Px(340),Px(32));task.Font=new Font(Font,FontStyle.Bold);
+  task.SetBounds(Px(90),Px(6),Px(258),Px(32));task.Font=new Font("Segoe UI",11,FontStyle.Bold);
   task.AutoEllipsis=true;task.UseMnemonic=false;task.TextAlign=ContentAlignment.MiddleLeft;
   Controls.Add(task);
-  Button stop=ButtonAt("Stop   Esc",360,8,92,Color.FromArgb(172,39,54),()=>Stop("Stopped"));
+  Button stop=ButtonAt("Stop   Esc",356,6,94,Color.FromArgb(65,35,40),()=>Stop("Stopped"));
   stop.TabIndex=7;stop.AccessibleName="Stop pending action (Escape)";
-  prompt.Font=new Font("Segoe UI",11);prompt.BorderStyle=BorderStyle.FixedSingle;
-  prompt.SetBounds(Px(12),Px(64)-prompt.PreferredHeight/2,Px(340),prompt.PreferredHeight);
+  prompt.Font=new Font("Segoe UI",11);prompt.BorderStyle=BorderStyle.None;
+  prompt.ForeColor=ink;prompt.BackColor=soft;
+  prompt.SetBounds(Px(30),Px(113)-prompt.PreferredHeight/2,Px(303),prompt.PreferredHeight);
+  Paint+=(s,e)=>{
+   e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   using(var path=Capsule(new Rectangle(Px(14),Px(94),Px(334),Px(38))))
+   using(var brush=new SolidBrush(soft))
+   using(var pen=new Pen(prompt.Focused?accent:muted,Math.Max(1,Px(1)))){
+    e.Graphics.FillPath(brush,path);
+    if(prompt.Focused||contrast)e.Graphics.DrawPath(pen,path);
+   }
+  };
+  prompt.GotFocus+=(s,e)=>Invalidate();prompt.LostFocus+=(s,e)=>Invalidate();
   prompt.TabIndex=0;prompt.AccessibleName="Request or text to type";Controls.Add(prompt);
-  tools[0]=ButtonAt("Ask",360,48,92,teal,Ask);
+  tools[0]=ButtonAt("Ask",356,94,94,soft,Ask,38);
+  tools[0].TextChanged+=(s,e)=>{
+   if(contrast)return;
+   bool approving=tools[0].Text=="Approve";
+   tools[0].BackColor=approving?accent:soft;tools[0].ForeColor=approving?paper:ink;
+  };
   prompt.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;Ask();}};
-  tools[1]=ButtonAt("Voice",12,88,98,soft,Listen);
-  tools[2]=ButtonAt("View screen",116,88,122,soft,Snapshot);
-  tools[3]=ButtonAt("Pick click",244,88,101,soft,Pick);
-  tools[4]=ButtonAt("Type text",351,88,101,soft,TypeText);
+  tools[1]=ButtonAt("Voice",14,14,64,accent,Listen,64);
+  SetVoiceActive(false);
+  tools[2]=ButtonAt("View screen",14,142,144,soft,Snapshot);
+  tools[3]=ButtonAt("Pick click",166,142,138,soft,Pick);
+  tools[4]=ButtonAt("Type text",312,142,138,soft,TypeText);
   for(int i=0;i<tools.Length;i++)tools[i].TabIndex=i+1;
-  status.SetBounds(Px(12),Px(130),Px(440),Px(56));status.UseMnemonic=false;
-  status.Font=new Font("Segoe UI",9);status.ForeColor=contrast?navy:Color.FromArgb(64,82,100);
+  status.SetBounds(Px(90),Px(38),Px(360),Px(54));status.UseMnemonic=false;
+  status.Font=new Font("Segoe UI",9);status.ForeColor=muted;
   status.AccessibleRole=AccessibleRole.StatusBar;Controls.Add(status);
   details.SetBounds(Px(12),Px(188),Px(440),Px(110));details.UseMnemonic=false;
   details.Font=new Font("Consolas",9.5f);details.Padding=new Padding(Px(8));
@@ -187,7 +286,7 @@ class Beacon : Form {
   consent.Text="I checked the target and action. It will not submit, purchase, delete, share sensitive data or make other consequential changes.";
   consent.CheckedChanged+=(s,e)=>{if(approved!=null)tools[0].Enabled=consent.Checked&&!gate.Armed;};
   Controls.Add(consent);
-  view=new PictureBox{BackColor=navy,SizeMode=PictureBoxSizeMode.StretchImage,Visible=false,Cursor=Cursors.Cross};
+  view=new PictureBox{BackColor=paper,SizeMode=PictureBoxSizeMode.StretchImage,Visible=false,Cursor=Cursors.Cross};
   view.AccessibleName="Primary screen snapshot";
   Controls.Add(view);
   view.MouseDown+=(s,e)=>{
@@ -214,7 +313,7 @@ class Beacon : Form {
   KeyPreview=true;KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)Stop("Stopped");};
   FormClosing+=(s,e)=>Stop("Closed");
   ActiveControl=prompt;ResumeLayout(true);
-  Stop("Enter a request, choose Voice, or view the primary screen.\nStop clears the preview and cancels pending actions.");
+  Stop("Choose Voice to dictate or type a request.\nAsk uses a mock. Esc stops pending actions.");
  }
  Point Map(Point p){return new Point(p.X*original.Width/view.ClientSize.Width,p.Y*original.Height/view.ClientSize.Height);}
  void Ask(){
@@ -233,6 +332,7 @@ class Beacon : Form {
  }
  void Stop(string message){
   timer.Stop();gate.Stop();approved=null;literal=null;
+  session=null;SetVoiceActive(false);
   if(patch!=null)Array.Clear(patch,0,patch.Length);patch=null;
   consent.Visible=consent.Checked=details.Visible=false;details.Text="";title=null;
   if(hot)Native.UnregisterHotKey(Handle,1);hot=false;
@@ -242,7 +342,7 @@ class Beacon : Form {
    old.Dispose();
   }
   DropFrame();IdleButtons(true);tools[0].Text="Ask";tools[0].Click-=Confirm;
-  task.Text="BEACON    /    Idle";status.Text=message;
+  task.Text="Beacon";status.Text=message;
  }
  bool Begin(string name){
   Stop("");
@@ -254,9 +354,24 @@ class Beacon : Form {
   if(m.Msg==0x312 && m.WParam.ToInt32()==1){Stop("Stopped by Escape");return;}
   base.WndProc(ref m);
  }
- void Listen(){
-  if(!Begin("Listening   /   One phrase"))return;
+ void VoiceCallback(SpeechRecognitionEngine engine,Action action){
+  if(IsDisposed||!IsHandleCreated)return;
   try{
+   BeginInvoke((Action)(()=>{
+    if(engine!=speech)return;
+    if(Listening.TimedOut(clock.ElapsedMilliseconds,clock.ElapsedMilliseconds-lastPhrase)){
+     Stop("Listening ended. Review your text.");return;
+    }
+    action();
+   }));
+  }catch(InvalidOperationException){ /* Window closed before callback dispatch. */ }
+ }
+ void Listen(){
+  if(speech!=null){Stop("Microphone off. Review your text.");return;}
+  if(prompt.TextLength>Listening.MaxCharacters){status.Text="Shorten your prompt to 4,096 characters first.";return;}
+  if(!Begin("Starting microphone"))return;
+  try{
+   session=new Listening(prompt.Text);
    var engine=speech=new SpeechRecognitionEngine();
    engine.LoadGrammar(new DictationGrammar());
    if(engine.RecognizerInfo.Culture.TwoLetterISOLanguageName=="en"){
@@ -265,30 +380,37 @@ class Beacon : Form {
     engine.LoadGrammar(new Grammar(commands));
    }
    engine.SetInputToDefaultAudioDevice();
-   engine.RecognizeCompleted+=(s,e)=>{
-    if(IsDisposed||!IsHandleCreated)return;
-    BeginInvoke((Action)(()=>{
-     if(engine!=speech)return;
-     if(e.Cancelled||e.Error!=null||e.Result==null){Stop("No phrase recognized.");return;}
-     HandlePhrase(e.Result.Text,e.Result.Confidence);
-    }));
+   engine.SpeechRecognized+=(s,e)=>{
+    string phrase=e.Result.Text;float confidence=e.Result.Confidence;
+    VoiceCallback(engine,()=>HandlePhrase(phrase,confidence));
    };
-   status.Text="Listening for one phrase. Esc cancels.\nDictate text or say “Beacon, take a screenshot”.";
-   engine.RecognizeAsync(RecognizeMode.Single);timer.Start();
+   engine.SpeechRecognitionRejected+=(s,e)=>VoiceCallback(engine,()=>{
+    status.Text="Didn't catch that. Try again or choose Done.";
+   });
+   engine.RecognizeCompleted+=(s,e)=>VoiceCallback(engine,()=>{
+    Stop(e.Error==null?"Microphone off. Review your text.":"Recognition interrupted. Review your text.");
+   });
+   lastPhrase=0;shownSeconds=-1;clock.Restart();
+   SetVoiceActive(true);
+   status.Text="Speak in phrases. Say “Beacon, undo” or “Beacon, done”.\nDone or Esc turns off the microphone.";
+   engine.RecognizeAsync(RecognizeMode.Multiple);timer.Start();Tick();
   }catch(Exception){Stop("Local dictation unavailable. Check for an existing recognizer and microphone, or type.");}
  }
  void HandlePhrase(string phrase,float confidence){
-  string command=Voice.Command(phrase);
-  if(command=="stop"){Stop("Voice cancelled.");return;}
-  if(command!=null && !(confidence>=0.80f)){
-   Stop("Uncertain command. Prompt kept. Try again.");return;
-  }
-  Stop("Transcript ready. Review before use.");
-  switch(command){
-   case "snapshot": Snapshot();break;
-   case "clear": prompt.Clear();status.Text="Prompt cleared.";break;
-   case "ask": Ask();break;
-   default: prompt.Text=Voice.Transcript(phrase);break;
+  string result=session.Accept(phrase,confidence);
+  if(result!="empty" && result!="uncertain")lastPhrase=clock.ElapsedMilliseconds;
+  prompt.Text=session.Text;
+  prompt.SelectionStart=prompt.TextLength;prompt.ScrollToCaret();
+  switch(result){
+   case "stop": case "finish": Stop("Microphone off. Review your text.");return;
+   case "snapshot": Snapshot();return;
+   case "ask": Stop("Microphone off.");Ask();return;
+   case "clear": status.Text="Cleared. Say “Beacon, undo” to restore.";break;
+   case "undo": status.Text="Last edit undone. Keep speaking or choose Done.";break;
+   case "uncertain": status.Text="Uncertain command. Please repeat it.";break;
+   case "empty": status.Text="No change. Keep speaking or choose Done.";break;
+   case "limit": Stop("Reached the session limit. Review your text.");return;
+   default: status.Text="Keep speaking or choose Done. Say “Beacon, undo” to revise.";break;
   }
  }
  void Snapshot(){
@@ -386,7 +508,15 @@ class Beacon : Form {
  void Confirm(object sender,EventArgs args){if(approved!=null)approved();}
  void Tick(){
   long elapsed=clock.ElapsedMilliseconds;
-  if(speech!=null){if(elapsed>=15000)Stop("Dictation timed out.");return;}
+  if(speech!=null){
+   long idle=elapsed-lastPhrase;
+   if(Listening.TimedOut(elapsed,idle)){Stop("Listening ended. Review your text.");return;}
+   int seconds=(int)((Math.Min(Listening.TotalMilliseconds-elapsed,Listening.IdleMilliseconds-idle)+999)/1000);
+   if(shownSeconds!=seconds){
+    shownSeconds=seconds;task.Text="Mic on   /   "+seconds+"s remaining";
+   }
+   return;
+  }
   if(!gate.Armed){
    if(elapsed>=4000)Review(Cursor.Position,literal);
    return;

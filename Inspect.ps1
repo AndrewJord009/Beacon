@@ -1,14 +1,19 @@
 $ErrorActionPreference = 'Stop'
 $source = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot Beacon.cs)
+$source += Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot Listening.cs)
+$source += Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot Voice.cs)
 $checks = @(
+ 'if (command != null && !(confidence >= 0.80f && confidence <= 1f))',
  'timer.Stop();gate.Stop();approved=null;literal=null;',
  'if(!gate.Consume(same && consent.Checked,Native.GetForegroundWindow()==root,Native.Clear()&&elapsed<5500))',
  'if(elapsed<5000)return;',
  'if(!hot){Stop("Global Escape unavailable. Operation cancelled.");return false;}',
  'if(!Gate.Literal(s)) throw new ArgumentException();',
  'if(engine!=speech)return;',
- 'if(command!=null && !(confidence>=0.80f))',
- 'default: prompt.Text=Voice.Transcript(phrase);break;',
+ 'engine.RecognizeAsync(RecognizeMode.Multiple)',
+ 'string result=session.Accept(phrase,confidence);',
+ 'if(Listening.TimedOut(elapsed,idle))',
+ 'session=null;SetVoiceActive(false);',
  'if(((expected[i]^current[i]) & 0xffffff)!=0)return false;',
  'readonly IPlanner planner=new Mock();',
  'if(!consent.Checked || gate.Armed)return;',

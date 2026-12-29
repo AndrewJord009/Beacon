@@ -38,3 +38,17 @@ Beacon is available under the [MIT license](LICENSE). See [contribution guidelin
 The read-only Windows workflow checks main, pull requests and the public repository on Tuesdays at 15:23 UTC. Review failures under [Actions](https://github.com/AndrewJord009/Beacon/actions) and report reproducible regressions using dummy data. New fixes should include a regression test and a [changelog entry](CHANGELOG.md). Scheduled checks do not imply a human review.
 
 The separate preview workflow is limited to the v0.1.0-preview.1 tag in the original public repository. It rebuilds and tests the app before publishing that same unsigned executable, its SHA-256 checksum and the MIT license. There is no signing service.
+
+## Code signing policy
+
+**All Beacon builds are unsigned.** No signing service or certificate has been approved. Windows may block these executables. Keep your device protections enabled. A matching checksum checks file integrity only.
+
+The [repository owner](https://github.com/AndrewJord009) maintains the source and is responsible for reviewing outside contributions, build scripts and workflow changes. External contributors do not have signing authority. Before signing can begin, the owner must confirm account eligibility, multifactor authentication on both services for all team members, and the named human release approver. Every request will require manual review and approval. Automation may build and test but cannot grant approval.
+
+Only Beacon.exe built from this repository at an identified, reviewed revision is eligible for future signing. Verify the workflow, commit, test result, product name, version and artifact digest together. Reject local replacements, test binaries, third-party binaries and pull-request builds. A future provider must independently validate the build origin and enforce file metadata restrictions. The existing workflow does not submit signing requests.
+
+See [privacy and data handling](PRIVACY.md), [reporting concerns](SECURITY.md) and [release history](CHANGELOG.md). The installed Windows speech recognizer is a system dependency. Its data handling depends on the recognizer and Windows settings.
+
+## Removal
+
+Exit Beacon using the close button. If minimized, first click the orb. The portable app has no uninstaller. Remove only the downloaded executable and any shortcut you created. To remove the saved orb color, delete the optional file `%LOCALAPPDATA%\BeaconDesktop\orb-color.txt`. No service or startup registration is required.

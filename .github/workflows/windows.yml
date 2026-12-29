@@ -31,6 +31,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $file = Get-Item .\Beacon.exe
+          if ($file.VersionInfo.ProductName -cne 'Beacon' -or $file.VersionInfo.OriginalFilename -ine 'Beacon.exe') { throw 'Unexpected product identity' }
+          if ($file.VersionInfo.ProductVersion -cne '0.3.0-dev') { throw 'Unexpected product version' }
           if ($file.VersionInfo.FileVersion -ne '0.3.0.0') { throw 'Unexpected application version' }
           $app = Start-Process -FilePath $file.FullName -PassThru
           try {
